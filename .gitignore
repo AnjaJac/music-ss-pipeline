@@ -1,8 +1,10 @@
 /data/
 profiles.yml
 .env
-__pychache__/
+__pycache__/
 *.pyc
 dbt_packages/
 logs/
 target/
+config/
+plugins/
