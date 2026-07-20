@@ -1,0 +1,7 @@
+/data/
+profiles.yml
+.env
+__pychache__/, *.pyc
+dbt_packages/
+logs/
+target/
