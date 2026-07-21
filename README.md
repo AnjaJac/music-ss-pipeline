@@ -15,3 +15,20 @@ This project builds a data pipeline that combines music sales data (Chinook) wit
 - feature/task-x.x-task-name
 - PRs are required for merge
  
+## SnowSQL Setup
+
+Installed via Homebrew:
+```bash
+brew install --cask snowflake-snowsql
+```
+
+**Note:** the installer doesn't add the binary to `PATH` automatically on macOS. If `snowsql -v` returns "command not found" after install, add this to `~/.zshrc`:
+```bash
+export PATH="/Applications/SnowSQL.app/Contents/MacOS:$PATH"
+```
+then `source ~/.zshrc`.
+
+Connection config lives at `~/.snowsql/config` (outside the repo, not committed — contains account/username). Connect with:
+```bash
+snowsql -c myconn
+```
