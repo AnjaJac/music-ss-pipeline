@@ -29,6 +29,8 @@ See `docs/` for the full Technical Design Document and epic/task breakdown.
 
 ### 1. Python environment
 
+Requires **Python 3.12+** (developed/tested on 3.12.4).
+
 ```bash
 python3 -m venv dbt_env
 source dbt_env/bin/activate
