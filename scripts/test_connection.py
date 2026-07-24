@@ -39,14 +39,11 @@ def get_connection():
     )
 
 def main():
-    conn = get_connection()
-    try:
-        cursor = conn.cursor()
-        cursor.execute("SELECT CURRENT_VERSION();")
-        result = cursor.fetchone()
-        print(f"Snowflake connection successful. Current version: {result[0]}")
-    finally:
-        conn.close()
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+            cur.execute("SELECT CURRENT_VERSION()")
+            result = cur.fetchone()[0]
+            print(f"Connected to Snowflake. Current version: {result}")
 
 
 if __name__ == "__main__":
