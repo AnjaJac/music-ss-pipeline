@@ -108,3 +108,19 @@ Copy `.env.example` to `.env` and fill in real values locally. `.env` is gitigno
 - `SNOWFLAKE_SVC_PASSWORD`
 - `SNOWFLAKE_ROLE`
 - `SNOWFLAKE_WAREHOUSE`
+
+## Data Acquisition
+
+Source datasets are not committed to this repo (`/data` is gitignored) — download them manually before running any loading/staging tasks.
+
+**Chinook** (sales data — customers, invoices, tracks, artists, etc.), CSV export, one file per table:
+[https://www.kaggle.com/datasets/anurag629/chinook-csv-dataset](https://www.kaggle.com/datasets/anurag629/chinook-csv-dataset)
+
+Download and extract into `data/chinook/`.
+
+**Spotify Tracks Dataset** (~114k real tracks with audio features — danceability, energy, valence, etc.):
+[https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset](https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset)
+
+Download and save as `data/spotify/spotify_tracks.csv`.
+
+**Note:** several similarly-named Spotify datasets exist on Kaggle, including at least one explicitly synthetic variant — use the link above specifically, and spot-check a few rows for real, recognizable artist names before proceeding.
