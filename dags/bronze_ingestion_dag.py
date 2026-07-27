@@ -125,8 +125,57 @@ def bronze_ingestion_dag():
                 sql=create_and_load_sql,
                 retries=2,
             )
+
+    @task(task_id="validate_bronze_row_counts")
+    def validate_bronze_row_counts():
+        import csv
+
+        hook = SnowflakeHook(snowflake_conn_id=CONN_ID)
+        mismatches = []
+
+        for entry in ALL_TABLES:
+            local_path = f"/opt/airflow/data/{entry['schema'].lower()}/{entry['file']}"
+
+            with open(local_path, newline="", encoding="utf-8") as f:
+                reader = csv.reader(f)
+                header = next(reader)
+                local_column_count = len(header)
+                local_row_count = sum(1 for _ in reader)
+            
+            snowflake_row_count = hook.get_first(
+                f"SELECT COUNT(*) FROM RAW.{entry['schema']}.{entry['table']};"
+            )[0]
+            snowflake_columns = hook.get_records(
+                f"""
+                SELECT COLUMN_NAME
+                FROM RAW.INFORMATION_SCHEMA.COLUMNS
+                WHERE TABLE_NAME = '{entry['table'].upper()}';
+                """
+            )
+            snowflake_column_count = len(snowflake_columns)
+
+            if local_row_count != snowflake_row_count:
+                mismatches.append(
+                    f"{entry['table']}: row count mismatch "
+                    f"(local={local_row_count}, snowflake={snowflake_row_count})"
+                )
+
+            if local_column_count != snowflake_column_count:
+                mismatches.append(
+                    f"{entry['table']}: column count mismatch "
+                    f"(local={local_column_count}, snowflake={snowflake_column_count})"
+                )
+
+        if mismatches:
+            raise ValueError("Bronze validation failed:\n" + "\n".join(mismatches))
+        print(f"All {len(ALL_TABLES)} Bronze tables validated successfully.")
+
+
     for entry in ALL_TABLES:
         put_tasks[entry["table"]] >> copy_tasks[entry["table"]]
+    
+    validation = validate_bronze_row_counts()
+    list(copy_tasks.values()) >> validation
 
 
 bronze_ingestion_dag()
