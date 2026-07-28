@@ -1,0 +1,16 @@
+version: 2
+sources:
+  - name: chinook
+    database: raw
+    schema: chinook
+    description: "Raw Chinook sales/transactional data, loaded as-is from CSV into Snowflake Bronze tables (all columns TEXT, untyped). Represents the commercial sales side of the pipeline, per TDD Section 3.1."
+    tables:
+      - name: raw_chinook_customers
+      - name: raw_chinook_invoices
+      - name: raw_chinook_invoice_items
+      - name: raw_chinook_tracks
+      - name: raw_chinook_albums
+      - name: raw_chinook_artists
+      - name: raw_chinook_genres
+      - name: raw_chinook_employees
+  

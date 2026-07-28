@@ -1,0 +1,9 @@
+version: 2
+
+sources: 
+  - name: spotify
+    database: raw
+    schema: spotify
+    description: "Raw Spotify data, represents the streaming/engagement side of the pipeline, per TDD Section 3.2"
+    tables:
+      - name: raw_spotify_tracks
