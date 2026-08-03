@@ -29,5 +29,7 @@ SELECT
     {{ safe_cast_float('liveness') }} AS liveness,
     {{ safe_cast_float('valence') }} AS valence,
     {{ safe_cast_float('tempo') }} AS tempo,
-    CAST(explicit AS BOOLEAN) AS track_explicit
+    CAST(explicit AS BOOLEAN) AS track_explicit,
+    {{ normalize_track_name('track_name') }} AS track_name_normalized,
+    {{ normalize_track_name("SPLIT_PART(artists, ';', 1)") }} AS artist_name_normalized
 FROM {{ source('spotify', 'raw_spotify_tracks') }}
