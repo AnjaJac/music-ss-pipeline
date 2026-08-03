@@ -1,0 +1,8 @@
+version: 2 
+
+models:
+  - name: stg_spotify_tracks
+    columns: 
+      - name: track_id
+        tests:
+          - not_null
