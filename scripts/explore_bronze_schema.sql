@@ -99,3 +99,98 @@ FROM RAW.CHINOOK.raw_chinook_customers;
 -- --------------------------------------------------------------------------- 
 
 SELECT 'True'::BOOLEAN AS test_true, 'False'::BOOLEAN AS test_false;
+
+-- ---------------------------------------------------------------------------
+-- Check 7: Trailing Parenthetical Content in Chinook Track Names
+-- Extracts the parenthetical content at the end of track names (if any)
+-- from raw_chinook_tracks, to see the full range of what appears in
+-- trailing parens (Live, Remix, feat., Remastered, etc.) before designing
+-- the normalize_track_name() macro's suffix-stripping logic (Task 2.3).
+-- ---------------------------------------------------------------------------
+
+SELECT Name
+FROM RAW.CHINOOK.raw_chinook_tracks
+WHERE ENDSWITH(Name, ')')
+ORDER BY Name;
+
+-- ---------------------------------------------------------------------------
+-- Check 8: Trailing Parenthetical Content in Spotify Track Names
+-- Same inventory as Check 7, run against raw_spotify_tracks.track_name,
+-- to compare parenthetical patterns (version markers, features, literal
+-- title content) between the two sources before finalizing the
+-- normalize_track_name() macro's suffix-handling logic (Task 2.3).
+-- ---------------------------------------------------------------------------
+
+SELECT track_name
+FROM RAW.SPOTIFY.raw_spotify_tracks
+WHERE ENDSWITH(track_name, ')')
+ORDER BY track_name;
+
+-- ---------------------------------------------------------------------------
+-- Check 9: Duplicate Track Names vs. Distinct track_id in Spotify
+-- Checks whether track names that appear multiple times in raw_spotify_tracks
+-- (e.g. "2 Be Loved (Am I Ready)" seen 13x in Check 8) share the same
+-- track_id (same underlying recording, likely duplicated across genre
+-- rows) or have distinct track_ids (genuinely different recordings/
+-- re-releases). Informs whether int_track_matched (Epic 3) needs dedup
+-- logic before or after matching.
+-- ---------------------------------------------------------------------------
+SELECT track_name,
+       artists,
+       COUNT(*)
+FROM RAW.SPOTIFY.raw_spotify_tracks
+GROUP BY track_name, artists
+HAVING COUNT(*) > 1;
+
+-- ---------------------------------------------------------------------------
+-- Check 10: track_id Uniqueness Within track_name + artists Duplicate Groups
+-- Directly confirms whether groups with COUNT(*) > 1 (same track_name +
+-- artists appearing multiple times) share a single track_id (same
+-- underlying recording, duplicated e.g. per genre tag) or have multiple
+-- distinct track_ids (genuinely different catalog entries). Combines
+-- COUNT(*) and COUNT(DISTINCT track_id) in the same query for a direct,
+-- side-by-side comparison.
+-- ---------------------------------------------------------------------------
+
+SELECT track_name,
+       artists,
+       COUNT(*),
+       COUNT(DISTINCT track_id)
+FROM RAW.SPOTIFY.raw_spotify_tracks
+GROUP BY track_name, artists
+HAVING COUNT(*) > 1;
+
+-- ---------------------------------------------------------------------------
+-- Check 11: Duplicate Track Name + Artist Combinations in Chinook
+-- Chinook-side equivalent of Check 9/10. Since TrackId is already unique
+-- per row (primary key), this checks whether the same track_name +
+-- artist_name combination appears under multiple distinct TrackIds -
+-- e.g. the same song cataloged more than once (different album,
+-- re-release, etc.) - which would affect Epic 3's exact-match strategy
+-- the same way the Spotify-side duplicates do.
+-- ---------------------------------------------------------------------------
+
+SELECT t.Name AS track_name,
+       ar.Name AS artist_name,
+       COUNT(*),
+       COUNT(DISTINCT t.TrackId)
+FROM RAW.CHINOOK.raw_chinook_tracks t
+JOIN RAW.CHINOOK.raw_chinook_albums al USING(AlbumId)
+JOIN RAW.CHINOOK.raw_chinook_artists ar USING(ArtistId)
+GROUP BY t.Name, ar.Name
+HAVING COUNT(*) > 1
+LIMIT 20;
+
+-- ---------------------------------------------------------------------------
+-- Check 12: Spotify artists Field Ordering — Primary Artist First?
+-- Cross-checks tracks with a "(feat. X)" suffix in track_name against the
+-- artists field, to test whether the artist(s) named in "feat." consistently
+-- appear AFTER other artist(s) in the semicolon-separated artists field.
+-- If so, "first name before first semicolon" is a defensible rule for
+-- extracting the primary artist on the Spotify side, for
+-- normalize_track_name()'s artist-name handling (Task 2.3).
+-- ---------------------------------------------------------------------------
+SELECT track_name, artists
+FROM RAW.SPOTIFY.raw_spotify_tracks
+WHERE track_name ILIKE '%(feat.%'
+LIMIT 30;
