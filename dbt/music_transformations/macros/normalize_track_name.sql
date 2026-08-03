@@ -1,5 +1,5 @@
 {% macro normalize_track_name(column_name) %}
-    TRIM(
+    NULLIF(TRIM(
         REGEXP_REPLACE(
             REGEXP_REPLACE(
                 REGEXP_REPLACE(
@@ -15,5 +15,7 @@
             '\\s+',
             ' '
         )
+    ),
+    ''
     )
 {% endmacro %}
