@@ -1,0 +1,17 @@
+version: 2
+
+models:
+  - name: int_spotify_track_base
+    description: >
+      Deduplicated Spotify tracks at true one-row-per-track_id grain. Source
+      data (stg_spotify_tracks) contains ~24,259 exact duplicate rows,
+      confirmed via full row-level comparison to be identical across every
+      column, differing only in source_row_index (same record appearing
+      twice in the original CSV). This model is the single shared source
+      of clean Spotify data for int_track_matched and int_streaming_features,
+      keeping dedup logic in one place rather than duplicated across models.
+    columns:
+      - name: track_id
+        tests:
+          - not_null
+          - unique
