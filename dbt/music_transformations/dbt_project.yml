@@ -33,10 +33,13 @@ models:
   music_transformations:
     staging:
       +materialized: view
+      +schema: staging
     intermediate:
       +materialized: view
+      +schema: intermediate
     marts:
       analytics:
         +materialized: table
       ml:
         +materialized: table
+        
