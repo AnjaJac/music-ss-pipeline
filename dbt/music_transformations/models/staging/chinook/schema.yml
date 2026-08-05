@@ -1,0 +1,58 @@
+version: 2
+
+models:
+  - name: stg_chinook_genres
+    columns:
+      - name: genre_id
+        tests:
+          - not_null
+          - unique
+
+  - name: stg_chinook_artists
+    columns:
+      - name: artist_id
+        tests:
+          - not_null
+          - unique
+
+  - name: stg_chinook_albums
+    columns:
+      - name: album_id
+        tests:
+          - not_null
+          - unique
+
+  - name: stg_chinook_customers
+    columns:
+      - name: customer_id
+        tests:
+          - not_null
+          - unique
+
+  - name: stg_chinook_employees
+    columns:
+      - name: employee_id
+        tests:
+          - not_null
+          - unique
+
+  - name: stg_chinook_invoices
+    columns:
+      - name: invoice_id
+        tests:
+          - not_null
+          - unique  
+
+  - name: stg_chinook_invoice_items
+    columns:
+      - name: invoice_line_id
+        tests:
+          - not_null
+          - unique
+
+  - name: stg_chinook_tracks
+    columns:
+      - name: track_id
+        tests:
+          - not_null
+          - unique
