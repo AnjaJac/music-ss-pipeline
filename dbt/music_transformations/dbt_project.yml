@@ -40,6 +40,8 @@ models:
     marts:
       analytics:
         +materialized: table
+        +schema: marts
       ml:
         +materialized: table
+        +schema: marts
         
