@@ -16,5 +16,6 @@ SELECT
     {{ blank_to_null('Composer') }} AS track_composer,
     {{ safe_cast_number('Milliseconds') }} AS milliseconds,
     {{ safe_cast_number('Bytes') }} AS bytes,
-    {{ safe_cast_number('UnitPrice', 2) }} AS unit_price
+    {{ safe_cast_number('UnitPrice', 2) }} AS unit_price,
+    {{ normalize_track_name('Name') }} AS track_name_normalized
 FROM {{ source('chinook', 'raw_chinook_tracks') }}
