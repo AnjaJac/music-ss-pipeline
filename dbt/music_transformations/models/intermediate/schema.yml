@@ -15,3 +15,15 @@ models:
         tests:
           - not_null
           - unique
+
+  - name: int_chinook_track_artist
+    description: >
+      Track and artist data from Chinook, at one-row-per-track_id grain.
+      This model is the single shared source of clean Chinook track data for
+      int_track_matched, keeping join logic separated from the int_track_matched
+      for cleaner structure, and easy debugging.
+    columns:
+      - name: track_id
+        tests:
+          - not_null
+          - unique
