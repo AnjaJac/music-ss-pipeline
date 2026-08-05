@@ -43,3 +43,20 @@ A manual spot-check of 20 `track_name_only` cases (see PR notes / conversation l
 - **Non-Latin-script titles are unmatchable** — normalize to NULL by design (Task 2.3), preventing false collisions but also preventing any real matches for these tracks.
 - **Generic/common song titles can produce false "track_name_only" candidates** — mitigated, not eliminated, by the artist-name tiebreak.
 - Multiple candidate matches for a single Chinook track are resolved deterministically (prefer `exact` over `track_name_only`; tie-break on lowest `spotify_track_id`) — see model SQL comments for details.
+
+## Regression Threshold (Task 3.5)
+
+**Enforced by:** `tests/int_track_matched_match_rate_floor.sql`
+**Threshold:** match rate must not fall below **20%**
+
+### Rationale
+
+The task backlog originally framed this as "flagged if match rate drops more than 10% between runs" — but since Chinook and Spotify are static, one-time-loaded datasets (per TDD Section 1.3, no real-time/streaming ingestion), there is no natural "next run" where the underlying source data would independently change. A relative "drop between runs" comparison isn't meaningfully trackable without additional state dbt doesn't natively provide.
+
+Instead, this is implemented as a **fixed absolute floor**: the test fails if the match rate ever drops below 20%. This is a regression guard against changes to the *matching logic itself* — `normalize_track_name()`, the join condition, or the confidence-tiering logic in `int_track_matched` — rather than a monitor for data drift.
+
+The 20% floor was chosen as a buffer below the current confirmed baseline of **26.6%** (see above), giving room for minor, legitimate variation while still catching a meaningful regression (e.g. a normalization macro accidentally over- or under-matching).
+
+### Verification
+
+The test was confirmed to correctly fail when the threshold was temporarily raised above the real match rate (tested at 0.30, which correctly triggered `FAIL`), then restored to 0.20 and confirmed passing again — proving the test genuinely detects a below-threshold condition rather than always passing regardless of input.
