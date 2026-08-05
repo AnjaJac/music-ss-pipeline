@@ -21,3 +21,19 @@ models:
         tests:
           - not_null
           - unique
+
+  - name: dim_artist
+    description: >
+      Artist-level dimension table, at one-row-per-artist_id (Chinook artist_id)
+      grain. Thin dimension, with no normalized column carried through, trusts
+      stg_chinook_artists' existing PK uniqueness rather than adding defensive dedup logic.
+      artist_key is a hash-based surrogate key (dbt_utils.generate_surrogate_key on artist_id)
+    columns:
+      - name: artist_key
+        tests:
+          - not_null
+          - unique
+      - name: artist_id
+        tests:
+          - not_null
+          - unique
