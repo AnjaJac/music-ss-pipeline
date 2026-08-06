@@ -5,11 +5,13 @@
 -- scratch via dbt_utils.date_spine)
 -- Purpose: Static, generated calendar dimension. One row per
 -- calendar day, covering the full range from the earliest Chinook
--- invoice date through today's date (extended past the literal
--- Chinook invoice range to also cover fact_streaming_snapshot's
--- snapshot date, which is today's load date, not a Chinook-derived
--- date - per Task 4.3's failure criteria requiring the range to
--- cover both fact_sales and fact_streaming_snapshot).
+-- invoice date through one year past today's date (a buffer beyond
+-- literal "today," so this dimension doesn't go stale after a
+-- single day - extended past the literal Chinook invoice range to
+-- also cover fact_streaming_snapshot's snapshot date, which is
+-- today's load date, not a Chinook-derived date - per Task 4.3's
+-- failure criteria requiring the range to cover both fact_sales and
+-- fact_streaming_snapshot).
 -- No SCD logic applied - this dimension is static by nature (a
 -- calendar doesn't change), per TDD Section 6.2.
 -- date_key is a YYYYMMDD integer, not a hash-based surrogate key
@@ -24,7 +26,7 @@ WITH spine AS (
     {{ dbt_utils.date_spine(
         datepart="day",
         start_date="(SELECT MIN(invoice_date) FROM " ~ ref('stg_chinook_invoices') ~ ")",
-        end_date="(SELECT CURRENT_DATE() FROM " ~ ref('stg_chinook_invoices') ~ " LIMIT 1)"
+        end_date="(SELECT DATEADD(year, 1, CURRENT_DATE()) FROM " ~ ref('stg_chinook_invoices') ~ " LIMIT 1)"
     ) }}
 )
 
