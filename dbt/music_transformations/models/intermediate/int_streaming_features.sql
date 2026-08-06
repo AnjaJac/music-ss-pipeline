@@ -25,6 +25,7 @@ WITH genre_averages AS (
     SELECT 
         track_genre,
         AVG(danceability) AS avg_danceability,
+        AVG(popularity) AS avg_popularity,
         AVG(energy) AS avg_energy,
         AVG(loudness) AS avg_loudness,
         AVG(speechiness) AS avg_speechiness,
@@ -40,6 +41,7 @@ SELECT
     s.track_id,
     s.track_genre,
     COALESCE(s.danceability, g.avg_danceability) AS danceability,
+    COALESCE(s.popularity, g.avg_popularity) AS popularity,
     COALESCE(s.energy, g.avg_energy) AS energy,
     COALESCE(s.loudness, g.avg_loudness) AS loudness,
     COALESCE(s.speechiness, g.avg_speechiness) AS speechiness,
