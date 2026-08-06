@@ -119,3 +119,46 @@ models:
         tests: 
           - not_null
           - unique
+
+  - name: fact_streaming_snapshot
+    description: >
+      Fact table capturing a snapshot of Spotify audio features per
+      matched track, per load date (TDD Section 6.3). Only matched
+      tracks produce a row (INNER JOIN chain through
+      int_track_matched); audio features are kept as a separate
+      fact table rather than folded into dim_track, specifically to
+      preserve the ability to track feature/popularity drift across
+      multiple future loads. Materialized as incremental, not table
+      - each run appends a new snapshot_date's worth of rows rather
+      than replacing the whole table. snapshot_date_key is always
+      CURRENT_DATE() at run time, since Spotify's data has no
+      inherent as-of date. Because the underlying Spotify features
+      are static, repeated runs on unchanged source data will still
+      append a full new set of rows per day - expected snapshot
+      behavior, not a bug; deduping unchanged snapshots is deferred
+      to Phase 2 per TDD Section 10. Built and verified against
+      dim_date after fixing a staleness bug there (dim_date's range
+      was fixed at build time and had fallen behind real
+      CURRENT_DATE(), causing this model's join to initially resolve
+      to zero rows - fixed by extending dim_date's range with a
+      one-year buffer).
+    columns: 
+      - name: streaming_snapshot_key
+        tests: 
+          - not_null
+          - unique
+      - name: track_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_track')
+                field: track_key
+
+      - name: snapshot_date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
