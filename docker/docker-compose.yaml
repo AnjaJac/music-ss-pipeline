@@ -76,9 +76,17 @@ x-airflow-common:
     _PIP_ADDITIONAL_REQUIREMENTS: ${_PIP_ADDITIONAL_REQUIREMENTS:-}
     # The following line can be used to set a custom config file, stored in the local config folder
     AIRFLOW_CONFIG: '/opt/airflow/config/airflow.cfg'
+    SNOWFLAKE_ACCOUNT: ${SNOWFLAKE_ACCOUNT}
+    SNOWFLAKE_USER: ${SNOWFLAKE_USER}
+    SNOWFLAKE_SVC_PASSWORD: ${SNOWFLAKE_SVC_PASSWORD}
+    SNOWFLAKE_ROLE: ${SNOWFLAKE_ROLE}
+    DBT_WAREHOUSE: ${DBT_WAREHOUSE}
   volumes:
     - ../dags:/opt/airflow/dags
     - ../data:/opt/airflow/data:ro
+    - ./profiles.yml:/home/airflow/.dbt/profiles.yml:ro
+    - ../dbt:/opt/airflow/dbt
+    - ../scripts:/opt/airflow/scripts
     - ${AIRFLOW_PROJ_DIR:-.}/logs:/opt/airflow/logs
     - ${AIRFLOW_PROJ_DIR:-.}/config:/opt/airflow/config
     - ${AIRFLOW_PROJ_DIR:-.}/plugins:/opt/airflow/plugins
@@ -169,7 +177,7 @@ services:
 
   airflow-worker:
     <<: *airflow-common
-    command: celery worker
+    command: celery worker --celery-hostname=worker@%h
     healthcheck:
       # yamllint disable rule:line-length
       test:
@@ -184,6 +192,7 @@ services:
       # Required to handle warm shutdown of the celery workers properly
       # See https://airflow.apache.org/docs/docker-stack/entrypoint.html#signal-propagation
       DUMB_INIT_SETSID: "0"
+      HOSTNAME: "airflow-worker"
     restart: always
     depends_on:
       <<: *airflow-common-depends-on

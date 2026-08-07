@@ -11,10 +11,15 @@ def get_connection():
         "SNOWFLAKE_ACCOUNT",
         "SNOWFLAKE_USER",
         "SNOWFLAKE_SVC_PASSWORD",
-        "SNOWFLAKE_ROLE",
-        "SNOWFLAKE_WAREHOUSE"
+        "SNOWFLAKE_ROLE"
     ]
     missing = [v for v in required_vars if not os.environ.get(v)]
+
+    warehouse = os.environ.get("DBT_WAREHOUSE") or os.environ.get("SNOWFLAKE_WAREHOUSE")
+
+    if not warehouse:
+        missing.append("DBT_WAREHOUSE or SNOWFLAKE_WAREHOUSE")
+        
     if missing:
         print(f"Missing required environment variables: {', '.join(missing)}")
         sys.exit(1)
@@ -24,7 +29,7 @@ def get_connection():
         user=os.environ["SNOWFLAKE_USER"],
         password=os.environ["SNOWFLAKE_SVC_PASSWORD"],
         role=os.environ["SNOWFLAKE_ROLE"],
-        warehouse=os.environ["SNOWFLAKE_WAREHOUSE"],
+        warehouse=os.environ.get("DBT_WAREHOUSE") or os.environ.get("SNOWFLAKE_WAREHOUSE"),
         database="ANALYTICS",
         schema="MARTS",
     )
