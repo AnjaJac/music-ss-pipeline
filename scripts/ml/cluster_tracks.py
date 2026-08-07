@@ -4,6 +4,7 @@ import pandas as pd
 
 import snowflake.connector
 from contextlib import closing
+from snowflake.connector.pandas_tools import write_pandas
 
 def get_connection():
     required_vars = [
@@ -23,7 +24,9 @@ def get_connection():
         user=os.environ["SNOWFLAKE_USER"],
         password=os.environ["SNOWFLAKE_SVC_PASSWORD"],
         role=os.environ["SNOWFLAKE_ROLE"],
-        warehouse=os.environ["SNOWFLAKE_WAREHOUSE"]
+        warehouse=os.environ["SNOWFLAKE_WAREHOUSE"],
+        database="ANALYTICS",
+        schema="MARTS",
     )
 
 def fetch_track_data() -> pd.DataFrame:
@@ -60,6 +63,61 @@ def fit_final_model(X, k=2):
     labels = km.fit_predict(X)
     return labels
 
+
+def write_cluster_results(df: pd.DataFrame) -> None:
+    """
+    Writes cluster_id back to ml_track_clusters, matched by track_key.
+    Uses write_pandas() to load results into a temporary staging table,
+    then MERGE to apply cluster_id onto the existing rows (write_pandas
+    alone only supports inserting new rows, not updating existing ones).
+    """
+    result_df = df[["TRACK_KEY", "CLUSTER_ID"]].copy()
+    row_count_read = len(result_df)
+
+    with get_connection() as conn:
+        success, nchunks, nrows, _ = write_pandas(
+            conn,
+            result_df,
+            table_name="ML_TRACK_CLUSTERS_STAGING",
+            auto_create_table=True,
+            overwrite=True,
+        )
+        if not success or nrows != row_count_read:
+            raise RuntimeError(
+                f"write_pandas failed or row count mismatch: "
+                f"expected {row_count_read}, wrote {nrows}"
+            )
+
+        with closing(conn.cursor()) as cursor:
+            cursor.execute("""
+                MERGE INTO ANALYTICS.MARTS.ML_TRACK_CLUSTERS AS target
+                USING ML_TRACK_CLUSTERS_STAGING AS source
+                ON target.TRACK_KEY = source.TRACK_KEY
+                WHEN MATCHED THEN
+                    UPDATE SET target.CLUSTER_ID = source.CLUSTER_ID
+            """)
+
+            cursor.execute("DROP TABLE IF EXISTS ML_TRACK_CLUSTERS_STAGING")
+
+            cursor.execute("""
+                SELECT COUNT(*) AS total,
+                       COUNT_IF(CLUSTER_ID IS NULL) AS null_count
+                FROM ANALYTICS.MARTS.ML_TRACK_CLUSTERS
+            """)
+            total, null_count = cursor.fetchone()
+
+    print(f"Rows read: {row_count_read}")
+    print(f"Rows written (staging): {nrows}")
+    print(f"Post-write total rows: {total}, NULL cluster_id: {null_count}")
+
+    if null_count != 0:
+        raise RuntimeError(f"Post-write validation failed: {null_count} NULL cluster_id values remain")
+    if total != row_count_read:
+        raise RuntimeError(f"Row count mismatch: table has {total} rows, expected {row_count_read}")
+
+    print("Write-back verified: row counts match, zero NULLs.")
+
+
 if __name__ == "__main__":
     df = fetch_track_data()
     X = scale_features(df)
@@ -70,3 +128,4 @@ if __name__ == "__main__":
     df["CLUSTER_ID"] = fit_final_model(X, k=2)
     print(df["CLUSTER_ID"].value_counts())
     print("Missing cluster_id:", df["CLUSTER_ID"].isnull().sum())
+    write_cluster_results(df)
