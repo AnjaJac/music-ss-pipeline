@@ -63,6 +63,33 @@ def fit_final_model(X, k=2):
     labels = km.fit_predict(X)
     return labels
 
+def clone_before_retrain(conn) -> str:
+    """
+    Creates a zero-copy clone of ml_track_clusters before any retrain
+    overwrites it, per TDD Section 7.7. Uses sequential versioning
+    (ml_track_clusters_v1, _v2, ...) - checks existing clone versions
+    first to determine the next number.
+    """
+    with closing(conn.cursor()) as cursor:
+        cursor.execute("SHOW TABLES LIKE 'ML_TRACK_CLUSTERS_V%' IN SCHEMA ANALYTICS.MARTS")
+        existing = cursor.fetchall()
+        existing_versions = []
+        for row in existing:
+            name = row[1]  # table name is the second column in SHOW TABLES output
+            suffix = name.replace("ML_TRACK_CLUSTERS_V", "")
+            if suffix.isdigit():
+                existing_versions.append(int(suffix))
+
+        next_version = max(existing_versions, default=0) + 1
+        clone_name = f"ML_TRACK_CLUSTERS_V{next_version}"
+
+        cursor.execute(f"""
+            CREATE TRANSIENT TABLE ANALYTICS.MARTS.{clone_name}
+            CLONE ANALYTICS.MARTS.ML_TRACK_CLUSTERS
+        """)
+
+        print(f"Cloned ml_track_clusters -> {clone_name}")
+        return clone_name
 
 def write_cluster_results(df: pd.DataFrame) -> None:
     """
@@ -70,11 +97,15 @@ def write_cluster_results(df: pd.DataFrame) -> None:
     Uses write_pandas() to load results into a temporary staging table,
     then MERGE to apply cluster_id onto the existing rows (write_pandas
     alone only supports inserting new rows, not updating existing ones).
+    Clones ml_track_clusters before overwriting, per Task 5.4, so the
+    previous training run's exact dataset remains recoverable.
     """
     result_df = df[["TRACK_KEY", "CLUSTER_ID"]].copy()
     row_count_read = len(result_df)
 
     with get_connection() as conn:
+        clone_before_retrain(conn)
+
         success, nchunks, nrows, _ = write_pandas(
             conn,
             result_df,
@@ -116,6 +147,7 @@ def write_cluster_results(df: pd.DataFrame) -> None:
         raise RuntimeError(f"Row count mismatch: table has {total} rows, expected {row_count_read}")
 
     print("Write-back verified: row counts match, zero NULLs.")
+
 
 
 if __name__ == "__main__":

@@ -44,3 +44,15 @@ All tested silhouette scores are relatively modest (well below the commonly cite
 ## Next steps
 
 Cluster assignments will be written back to `ml_track_clusters.cluster_id` in Snowflake (Task 5.3), after which `dominant_region` and `track_genre` can be examined per cluster for interpretation.
+
+## Task 5.4 — ML Persistence & Reproducibility
+
+**Mechanism:** `clone_before_retrain()` in `scripts/ml/cluster_tracks.py` (not a standalone SQL script — see note below).
+
+Before every write-back (`write_cluster_results()`), the script automatically creates a zero-copy clone of `ml_track_clusters` via `CREATE TRANSIENT TABLE ... CLONE ...`, using sequential versioning (`ml_track_clusters_v1`, `_v2`, etc.). The next version number is determined by checking existing `ML_TRACK_CLUSTERS_V%` tables via `SHOW TABLES`, so each retrain gets its own, never-overwritten snapshot.
+
+**Note on `TRANSIENT`:** `ml_track_clusters` is created as a transient table by dbt's default table materialization. Snowflake's `CLONE` requires matching object types, so the clone must also be created as `TRANSIENT` — cloning a transient source into a default (permanent) table fails with a compilation error (`Transient object cannot be cloned to a permanent object`), which was hit and fixed during this task's implementation.
+
+**Why this lives in Python, not a standalone `/scripts` SQL file:** the task text says "cloning command documented in /scripts" — the cloning logic is documented here, as a Python function (with its own docstring) inside `scripts/ml/cluster_tracks.py`, which does live under `/scripts`. This was a deliberate choice over a separate manual SQL script: cloning is automatically triggered on every retrain, directly enforcing the failure criteria ("a retrain overwrites with no prior snapshot taken") rather than relying on someone remembering to run a separate script beforehand.
+
+**Verified:** `ML_TRACK_CLUSTERS_V1` created successfully before the first write-back, confirmed via `SHOW TABLES` (transient, 517 rows) and a direct row count query (517), matching `ml_track_clusters` exactly at the time of cloning.
