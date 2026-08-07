@@ -27,3 +27,36 @@ models:
         tests:
           - not_null
           - unique
+
+  - name: int_track_matched
+    description: >
+      Entity resolution between Chinook and Spotify tracks, at one-row-
+      per-chinook_track_id grain (every Chinook track appears exactly
+      once, matched or not, via LEFT JOIN). Matches on normalized
+      track_name, with match_confidence distinguishing 'exact' (track
+      name and artist name both match) from 'track_name_only' (track
+      name matches, artist does not or is NULL on either side).
+      spotify_track_id is nullable for unmatched tracks. See
+      docs/task_3_1_match_rate.md for match-rate analysis and
+      methodology. Feeds fact_track_performance in the Gold layer.
+    columns:
+      - name: chinook_track_id
+        tests:
+          - not_null
+          - unique
+
+  - name: int_sales_by_track
+    description: >
+      Chinook sales aggregated to one row per track_id. Joins
+      stg_chinook_invoice_items to stg_chinook_invoices (for
+      customer_id) - no join to stg_chinook_tracks, since track
+      name/metadata is resolved later via dim_track in the Gold
+      layer, not carried through this aggregation step. Revenue
+      totals reconcile exactly against a direct SUM from
+      stg_chinook_invoice_items (verified). Feeds
+      fact_track_performance and int_sales_by_region.
+    columns:
+      - name: track_id
+        tests:
+          - not_null
+          - unique
