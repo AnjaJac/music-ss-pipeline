@@ -9,7 +9,9 @@ models:
       dominant_region and revenue_concentration_index are NOT
       clustering inputs - they ride along as context columns for
       post-hoc interpretation of cluster results against regional
-      sales patterns. Grain: one row per track, restricted to the
+      sales patterns.Also carries track_genre (from int_streaming_features) as a
+      context column, for post-hoc "most frequent genre per cluster"
+      analysis. Grain: one row per track, restricted to the
       intersection of matched tracks (is_matched = true) AND tracks
       with sales history (present in int_sales_by_region) - all
       joins are plain JOIN, not LEFT JOIN, since every feature column

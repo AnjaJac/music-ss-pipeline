@@ -34,6 +34,7 @@ SELECT
     sf.tempo,
     sf.valence,
     sf.acousticness,
+    sf.track_genre,
     sr.dominant_region,
     sr.revenue_concentration_index,
     CAST(NULL AS INTEGER) AS cluster_id
