@@ -25,6 +25,12 @@
 -- cluster_id is a placeholder (NULL) at dbt-build time - populated
 -- later by the Python clustering script (Task 5.2/5.3), not by
 -- this model.
+-- IMPORTANT: re-running `dbt run --select ml_track_clusters` will
+-- overwrite this table entirely (table materialization = CREATE OR
+-- REPLACE), resetting cluster_id back to NULL for every row, since
+-- this model's SELECT always produces CAST(NULL AS INTEGER). The
+-- Python clustering script (Task 5.2/5.3) must be re-run after any
+-- dbt rebuild of this model to repopulate cluster_id.
 -- ================================================================
 
 SELECT
