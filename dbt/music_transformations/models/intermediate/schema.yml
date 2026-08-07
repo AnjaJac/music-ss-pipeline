@@ -15,6 +15,10 @@ models:
         tests:
           - not_null
           - unique
+          - relationships:
+              arguments:
+                to: ref('stg_spotify_tracks')
+                field: track_id
 
   - name: int_chinook_track_artist
     description: >
@@ -27,6 +31,10 @@ models:
         tests:
           - not_null
           - unique
+          - relationships:
+              arguments:
+                to: ref('stg_chinook_tracks')
+                field: track_id
 
   - name: int_track_matched
     description: >
@@ -44,6 +52,10 @@ models:
         tests:
           - not_null
           - unique
+          - relationships:
+              arguments:
+                to: ref('stg_chinook_tracks')
+                field: track_id
 
   - name: int_sales_by_track
     description: >
@@ -60,6 +72,10 @@ models:
         tests:
           - not_null
           - unique
+          - relationships:
+              arguments:
+                to: ref('stg_chinook_tracks')
+                field: track_id
 
   - name: int_sales_by_region
     description: >
@@ -79,6 +95,10 @@ models:
         tests:
           - not_null
           - unique
+          - relationships:
+              arguments:
+                to: ref('stg_chinook_tracks')
+                field: track_id
 
   - name: int_streaming_features
     description: >
@@ -102,3 +122,7 @@ models:
         tests:
           - not_null
           - unique
+          - relationships:
+              arguments:
+                to: ref('int_spotify_track_base')
+                field: track_id
