@@ -79,3 +79,26 @@ models:
         tests:
           - not_null
           - unique
+
+  - name: int_streaming_features
+    description: >
+      Cleaned and imputed audio features from Spotify data, one row
+      per track_id, built from int_spotify_track_base (not raw
+      stg_spotify_tracks, to avoid reintroducing the ~24,259 duplicate
+      rows deduplicated in Task 3.0). Continuous feature columns
+      (danceability, energy, loudness, speechiness, acousticness,
+      instrumentalness, liveness, valence, tempo) are imputed via
+      genre-specific mean (COALESCE against a per-genre average) when
+      NULL; track_key, track_mode, and time_signature are carried
+      through unimputed, since they are categorical/discrete values
+      where a mean is not conceptually meaningful. As of this build,
+      source data contains zero NULLs across all feature columns
+      (verified via scripts/explore_streaming_features_nulls.sql) -
+      imputation logic is defensive, verified correct via a manual
+      injected-NULL test, not currently active on real data. Feeds
+      ml_track_clusters in the Gold ML layer (TDD Section 7.4).
+    columns:
+      - name: track_id
+        tests:
+          - not_null
+          - unique
