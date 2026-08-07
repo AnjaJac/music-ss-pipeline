@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: ml_track_clusters
+    description: >
+      Feature table for K-means clustering of tracks by audio profile
+      (TDD Section 7.4). Clustering inputs are the five audio feature
+      columns (danceability, energy, tempo, valence, acousticness);
+      dominant_region and revenue_concentration_index are NOT
+      clustering inputs - they ride along as context columns for
+      post-hoc interpretation of cluster results against regional
+      sales patterns.Also carries track_genre (from int_streaming_features) as a
+      context column, for post-hoc "most frequent genre per cluster"
+      analysis. Grain: one row per track, restricted to the
+      intersection of matched tracks (is_matched = true) AND tracks
+      with sales history (present in int_sales_by_region) - all
+      joins are plain JOIN, not LEFT JOIN, since every feature column
+      must be non-null (verified: 0 nulls across all 7 feature/
+      context columns). Materialized as table, per TDD Section 7.4.
+      cluster_id is NULL at dbt-build time, populated later by the
+      Python clustering script (Task 5.2/5.3) via write-back, not by
+      this model. Located in models/marts/ml/, separate from
+      models/marts/analytics/, per TDD Section 7.3's stated
+      architectural separation (different consumer - a training
+      script, not BI tools - different shape - wide/flat, not star
+      schema).
+    columns:
+      - name: track_key
+        tests:
+          - not_null
+          - unique
