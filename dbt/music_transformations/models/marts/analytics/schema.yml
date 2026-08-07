@@ -162,3 +162,40 @@ models:
               arguments:
                 to: ref('dim_date')
                 field: date_key
+
+  - name: fact_track_performance
+    description: >
+      Fact table at matched-track grain (one row per track where
+      is_matched = true from int_track_matched), per TDD Section
+      6.3. Built via ref() from int_sales_by_track and
+      int_streaming_features, not raw sources. LEFT JOIN to
+      int_sales_by_track (not INNER JOIN) - a matched track can have
+      no sales history at all, since int_sales_by_track only
+      contains tracks that actually sold; the LEFT JOIN preserves
+      these rows (NULL revenue/units/customers) rather than silently
+      dropping them, satisfying the "one row per matched track"
+      grain literally (verified: 416 of 933 matched tracks have no
+      sales history and correctly show NULL). avg_danceability/
+      avg_energy are direct pass-through aliases of
+      int_streaming_features' already-imputed values, not real
+      AVG() aggregations - int_streaming_features is one row per
+      Spotify track, so there is nothing to average over; the "avg_"
+      naming follows the task's required column spec.
+      track_performance_key includes a literal string tag in its
+      hash input (in addition to track_id) to avoid colliding with
+      dim_track.track_key - both would otherwise hash the identical
+      track_id value to the identical result, since
+      generate_surrogate_key is a pure deterministic function (a
+      real bug caught during this task's verification).
+    columns:
+      - name: track_performance_key
+        tests:
+          - not_null
+          - unique
+      - name: track_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_track')
+                field: track_key
