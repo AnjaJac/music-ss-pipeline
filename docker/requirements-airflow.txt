@@ -1,1 +1,4 @@
 apache-airflow-providers-snowflake
+dbt-snowflake==1.12.0
+snowflake-connector-python[pandas]==4.7.1
+scikit-learn==1.9.0

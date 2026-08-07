@@ -1,5 +1,5 @@
 /data/
-profiles.yml
+/profiles.yml
 .env
 *_env/
 .venv/

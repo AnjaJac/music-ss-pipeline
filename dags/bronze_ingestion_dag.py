@@ -3,8 +3,11 @@ from airflow.utils.task_group import TaskGroup
 from airflow.providers.snowflake.hooks.snowflake import SnowflakeHook
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 from datetime import datetime
+from airflow.operators.bash import BashOperator
 
 CONN_ID = "snowflake_conn"
+DBT_PROJECT_DIR = "/opt/airflow/dbt/music_transformations"
+SCRIPTS_DIR = "/opt/airflow/scripts"
 
 # Single source of truth for both TaskGroups: one entry per
 # source file / Bronze table. Column definitions match what
@@ -169,13 +172,84 @@ def bronze_ingestion_dag():
         if mismatches:
             raise ValueError("Bronze validation failed:\n" + "\n".join(mismatches))
         print(f"All {len(ALL_TABLES)} Bronze tables validated successfully.")
+    
+    @task(task_id="final_data_quality_check")
+    def final_data_quality_check():
+        hook = SnowflakeHook(snowflake_conn_id=CONN_ID)
+        failures = []
 
+        checks = [
+            ("ANALYTICS.MARTS.DIM_TRACK", 3503),
+            ("ANALYTICS.MARTS.DIM_ARTIST", 275),
+            ("ANALYTICS.MARTS.FACT_SALES", 412),
+            ("ANALYTICS.MARTS.ML_TRACK_CLUSTERS", 517),
+        ]
+
+        for table, expected_min in checks:
+            count = hook.get_first(f"SELECT COUNT(*) FROM {table}")[0]
+            if count < expected_min:
+                failures.append(f"{table}: expected at least {expected_min} rows, found {count}")
+
+        null_cluster_count = hook.get_first(
+            "SELECT COUNT(*) FROM ANALYTICS.MARTS.ML_TRACK_CLUSTERS WHERE cluster_id IS NULL"
+        )[0]
+        if null_cluster_count > 0:
+            failures.append(f"ml_track_clusters has {null_cluster_count} NULL cluster_id values")
+
+        if failures:
+            raise ValueError("Final data quality check failed:\n" + "\n".join(failures))
+        print("Final data quality check passed.")
+
+
+    dbt_run_staging = BashOperator(
+        task_id="dbt_run_staging",
+        bash_command=f"cd {DBT_PROJECT_DIR} && dbt run --select staging",
+    )
+
+    dbt_snapshot_scd = BashOperator(
+        task_id="dbt_snapshot_scd",
+        bash_command=f"cd {DBT_PROJECT_DIR} && dbt snapshot",
+    )
+
+    dbt_run_intermediate = BashOperator(
+        task_id="dbt_run_intermediate",
+        bash_command=f"cd {DBT_PROJECT_DIR} && dbt run --select intermediate",
+    )
+
+    dbt_test_intermediate = BashOperator(
+        task_id="dbt_test_intermediate",
+        bash_command=f"cd {DBT_PROJECT_DIR} && dbt test --select intermediate",
+    )
+
+    dbt_run_marts_analytics = BashOperator(
+        task_id="dbt_run_marts_analytics",
+        bash_command=f"cd {DBT_PROJECT_DIR} && dbt run --select marts.analytics",
+    )
+
+    dbt_test_marts_analytics = BashOperator(
+        task_id="dbt_test_marts_analytics",
+        bash_command=f"cd {DBT_PROJECT_DIR} && dbt test --select marts.analytics",
+    )
+
+    dbt_run_marts_ml = BashOperator(
+        task_id="dbt_run_marts_ml",
+        bash_command=f"cd {DBT_PROJECT_DIR} && dbt run --select marts.ml",
+    )
+
+    run_clustering_task = BashOperator(
+        task_id="run_clustering_task",
+        bash_command=f"python3 {SCRIPTS_DIR}/ml/cluster_tracks.py",
+    )
 
     for entry in ALL_TABLES:
         put_tasks[entry["table"]] >> copy_tasks[entry["table"]]
     
     validation = validate_bronze_row_counts()
     list(copy_tasks.values()) >> validation
+
+    quality_check = final_data_quality_check()
+
+    validation >> dbt_run_staging >> dbt_snapshot_scd >> dbt_run_intermediate >> dbt_test_intermediate >> dbt_run_marts_analytics >> dbt_test_marts_analytics >> dbt_run_marts_ml >> run_clustering_task >> quality_check
 
 
 bronze_ingestion_dag()
