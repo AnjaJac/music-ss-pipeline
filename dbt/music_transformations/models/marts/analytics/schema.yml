@@ -1,0 +1,23 @@
+version: 2
+
+models: 
+  - name: dim_track
+    description: >
+      Track-level dimension table, at one-row-per-track_id (Chinook track_id)
+      grain. Fully denormalized (TDD Section 6.1) - artist_name, album_name,
+      genre_name are resolved text values, not FK references, so no joins
+      are needed downstream. Contains track-level attributes from both
+      Chinook and Spotify sources, with Spotify-derived attributes
+      (explicit_flag) NULL and is_matched_to_streaming FALSE for unmatched
+      tracks. track_key is a hash-based surrogate key
+      (dbt_utils.generate_surrogate_key on track_id). Feeds fact_sales,
+      fact_streaming_snapshot, and fact_track_performance in the Gold layer.
+    columns:
+      - name: track_key
+        tests: 
+          - not_null
+          - unique
+      - name: track_id
+        tests:
+          - not_null
+          - unique
