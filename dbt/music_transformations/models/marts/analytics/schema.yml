@@ -37,3 +37,32 @@ models:
         tests:
           - not_null
           - unique
+
+  - name: dim_date
+    description: >
+      Static, generated calendar dimension, one row per calendar day.
+      Built via dbt_utils.date_spine, covering the full range from the
+      earliest Chinook invoice date (2009-01-01) through today's date
+      - extended past the literal Chinook invoice range specifically
+      to also cover fact_streaming_snapshot's snapshot date (today's
+      load date, not a Chinook-derived date), per Task 4.3's failure
+      criteria requiring the range to support both fact_sales and
+      fact_streaming_snapshot without broken FK joins. date_key is a
+      YYYYMMDD integer, not a hash-based surrogate key like the
+      project's other dimensions - a date already has a natural,
+      sortable, meaningful value, so hashing it would discard useful
+      properties (range filtering, chronological ordering) for no
+      benefit; this is the standard Kimball-style date dimension
+      convention. No SCD logic applied, per TDD Section 6.2 - a
+      calendar is static by nature. Additional columns: year, month,
+      month_name, day, day_of_week, day_name, quarter, is_weekend.
+      Feeds fact_sales and fact_streaming_snapshot in the Gold layer.
+    columns:
+      - name: date_key
+        tests:
+          - not_null
+          - unique
+      - name: full_date
+        tests:
+          - not_null
+          - unique
