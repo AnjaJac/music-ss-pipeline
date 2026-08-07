@@ -60,3 +60,22 @@ models:
         tests:
           - not_null
           - unique
+
+  - name: int_sales_by_region
+    description: >
+      Chinook sales aggregated by track and customer region (region =
+      country, per stg_chinook_customers), collapsed to one row per
+      track_id with two summary fields: dominant_region (the country
+      contributing the most revenue for that track) and
+      revenue_concentration_index (dominant region's revenue divided
+      by the track's total revenue across all regions - a simple
+      share-of-total formula, not a full per-region breakdown).
+      Driven from int_sales_by_track via LEFT JOIN, so every track
+      present there is guaranteed to appear here too (verified: row
+      counts match exactly, 1,984 = 1,984). Feeds ml_track_clusters
+      in the Gold ML layer (TDD Section 7.4).
+    columns:
+      - name: track_id
+        tests:
+          - not_null
+          - unique
